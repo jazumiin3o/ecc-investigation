@@ -1,3 +1,11 @@
+def sqrt(s): # this works for perfect squares, or returns a truncated value for non squares. complexity O(n^1/2) time, O(1) space
+    x, y = s, 1
+    while x > y:
+        x = (x + y) // 2
+        y = s // x
+    return x
+
+
 def gcd(n,p):
     if n==0:
         return p
@@ -25,3 +33,5 @@ def inverse(n, p):
     if x[0] < 0:
         x[0] = x[0] + p0
     return x[0]
+
+print(sqrt(224))
