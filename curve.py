@@ -5,14 +5,18 @@ is prime.
 
 notes:
     - The code for generating all points on a curve is flawed, but mainly for myself to be able to plot
-      visualisations of smaller curves later. For cryptographically secure curves, even a better generation algorithm would blow up my computer, lol
+      visualisations of smaller curves later. For cryptographically secure curves, even a better generation
+      algorithm would blow up my computer, lol
     - The algorithm has been tested on several small curves and all seems good, but some edge cases couldn't
       hurt...
 
 '''
+from algorithms import inverse, gcd
 from collections import namedtuple
+from typing import Literal
 
-Point = namedtuple('Point', ['x','y'])
+point_defined = namedtuple('Point', ['x','y'])
+point = point_defined | Literal['inf'] # typing hints look good for readability but have no practical purpose
 
 class Curve():
   def __init__(self, a, b, p):
@@ -20,32 +24,32 @@ class Curve():
     self.points = None
 
   # very computationally heavy...
-  def generate_points(self):
-    from algorithms import inverse, gcd, sqrt
-    import gc
+  def generate_points(self) -> set:
+    p, a, b = self.p, self.a, self.b
 
     # lets define our finite field. i use integers mod p. we will call this F_p for clarity.
-    F_p = {i for i in range(0,self.p)}# this only goes up to p-1
+    F_p = {i for i in range(0,p)}# this only goes up to p-1
 
-    keys = [i**2 for i in range(0,self.p)]
-    vals = [k%self.p for k in keys]
+    keys = [i**2 for i in range(0,p)]
+    vals = [k%p for k in keys]
     p_quadratic_residues = dict(zip(keys, vals))
 
-    E = {'inf'} # infinity point will be in all curves
+    E = {'inf'} # infinity point will be in all curves (to make it a group)
 
     for x in F_p:
-        c = x**3 + self.a*x + self.b # rename this maybe
-        match = next((key for key, val in p_quadratic_residues.items() if val == c%self.p), None)
+        c = x**3 + a*x + b # rename this maybe
+        match = next((key for key, val in p_quadratic_residues.items() if val == c%p), None)
         if match is not None:
             y = sqrt(match)
-            E.add(Point(x,y%self.p))
-            E.add(Point(x,(-y)%self.p))
+            E.add(point_defined(x,y%p))
+            E.add(point_defined(x,(-y)%p))
 
     self.points = E
 
     # simple point addition
-  def add(self, P1: tuple, P2: tuple):
-    from algorithms import inverse
+  def add(self, P1: point, P2: point) -> point:
+    p, a = self.p, self.a
+
     # identity element of a group works as follows
     if P1 == 'inf':
         return P2
@@ -57,20 +61,20 @@ class Curve():
         if P1.x == P2.x: # same x coordinate => the line through P1P2 is vertical
             return 'inf'
         else:
-            w = (P1.y-P2.y)*inverse(P1.x-P2.x, self.p) # distinct points general case
+            w = (P1.y-P2.y)*inverse(P1.x-P2.x, p) # distinct points general case
 
     elif P1 == P2:
         if P1.y == 0: # this is at the end of the loopy bit
             return 'inf'
         else: # same point general case
-            w = (3*(P1.x)**2 + self.a)*inverse(2 * P1.y, self.p) # slope obtained by taking derivative
+            w = (3*(P1.x)**2 + a)*inverse(2 * P1.y, p) # slope obtained by taking derivative
 
     x = w**2 - P1.x - P2.x
     y = w*(P1.x - x) - P1.y
 
-    return Point(x%self.p, y%self.p)
+    return point_defined(x%p, y%p)
 
-  def double_and_add(self, P: tuple, n: int):
+  def double_and_add(self, P: point, n: int) -> point:
     Q = P
     R = 'inf'
 
@@ -82,8 +86,19 @@ class Curve():
 
     return R
 
+  def check(self, P: point) -> bool: # will probably come in handy
+    a, b, p = self.a, self.b, self.p
+
+    if P == 'inf':
+      return True
+    elif (0 <= P.x < p) and (0 <= P.y < p) and ((P.y**2)%p == (P.x**3 + a*P.x + b)%p):
+      return True
+    return False
+
 example = Curve(497, 1768, 9739)
-P = Point(5323, 5438)
+P = point_defined(5323, 5438)
 res = example.double_and_add(P, 1337)
+yn = " not" if not example.check(P) else ''
+print(f'Your point is{yn} on the curve.')
 print(res)
 
