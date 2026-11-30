@@ -11,7 +11,7 @@ notes:
       hurt...
 
 '''
-from algorithms import inverse, gcd
+from algorithms import inverse, sqrt
 from collections import namedtuple
 from typing import Literal
 
@@ -21,7 +21,6 @@ point = point_defined | Literal['inf'] # typing hints look good for readability 
 class Curve():
   def __init__(self, a, b, p):
     self.a, self.b, self.p = a, b, p
-    self.points = None
 
   # very computationally heavy...
   def generate_points(self) -> set:
@@ -44,7 +43,7 @@ class Curve():
             E.add(point_defined(x,y%p))
             E.add(point_defined(x,(-y)%p))
 
-    self.points = E
+    return E
 
     # simple point addition
   def add(self, P1: point, P2: point) -> point:
