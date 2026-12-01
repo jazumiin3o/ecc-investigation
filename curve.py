@@ -11,7 +11,7 @@ notes:
       hurt...
 
 '''
-from algorithms import inverse, sqrt
+from algorithms import inverse, sqrt, mod_sqrt
 from collections import namedtuple
 from typing import Literal
 
@@ -22,32 +22,31 @@ class Curve():
   def __init__(self, a, b, p):
     self.a, self.b, self.p = a, b, p
 
-  # very computationally heavy...
+  # pretty quick algo yay
   def generate_points(self) -> set:
     p, a, b = self.p, self.a, self.b
 
-    # lets define our finite field. i use integers mod p. we will call this F_p for clarity.
+    # lets define our finite field. i use integers mod p. we will call this F_p for clarity, but i dont need to do this i guess
     F_p = {i for i in range(0,p)}# this only goes up to p-1
-
-    keys = [i**2 for i in range(0,p)]
-    vals = [k%p for k in keys]
-    p_quadratic_residues = dict(zip(keys, vals))
 
     E = {'inf'} # infinity point will be in all curves (to make it a group)
 
     for x in F_p:
         c = x**3 + a*x + b # rename this maybe
-        match = next((key for key, val in p_quadratic_residues.items() if val == c%p), None)
-        if match is not None:
-            y = sqrt(match)
+        try:
+            y = mod_sqrt(c,p) # uses tonelli shanks which computes
             E.add(point_defined(x,y%p))
             E.add(point_defined(x,(-y)%p))
+        except AssertionError:
+            continue
 
     return E
 
     # simple point addition
   def add(self, P1: point, P2: point) -> point:
     p, a = self.p, self.a
+    assert self.check(P1) # just learnt assert was a thing lol
+    assert self.check(P2)
 
     # identity element of a group works as follows
     if P1 == 'inf':
@@ -73,10 +72,10 @@ class Curve():
 
     return point_defined(x%p, y%p)
 
-  def double_and_add(self, P: point, n: int) -> point:
+  def double_and_add(self, P: point, n: int) -> point: # O(log n) time
     Q = P
     R = 'inf'
-
+    # no need to check the point is valid, since it will do that in addition.
     while n > 0:
         if n%2 == 1: # then we have to add..
             R = self.add(R,Q)
@@ -94,10 +93,9 @@ class Curve():
       return True
     return False
 
-example = Curve(497, 1768, 9739)
-P = point_defined(5323, 5438)
-res = example.double_and_add(P, 1337)
-yn = " not" if not example.check(P) else ''
-print(f'Your point is{yn} on the curve.')
-print(res)
+#example = Curve(497, 1768, 9739)
+#P = point_defined(5323, 5438)
+#res = example.double_and_add(P, 1337)
+c = Curve(0, 7, 41)
+print(c.generate_points())
 

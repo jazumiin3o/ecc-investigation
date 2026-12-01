@@ -1,3 +1,9 @@
+- [01.12.2026] Added the Tonelli-Shanks algorithm into algorithms.py for
+  computing the modular square root. Implemented this into generate_curve().
+- [30.11.2026] Added a check method to the Curve class to quickly verify that a given point lies on the curve,
+  as opposed to generating each point and manually checking, which is computationally very inefficient.
+- [30.11.2026] Added type hints for each function, and created a union type out of the infinity point (which is
+  represented as the string literal 'inf'), and the regular point (which I call point_defined for now). This new type is simply labelled point. Again, for readability/consistency mostly.
 - [29.11.2026] Turned the curve into a class and merged point-addition into curve.py. Changed point from
   being a regular tuple to a named one, just because its nice to call point.x/point.y rather than taking
   indexes. This was mainly done for readability. Added double-and-add algorithm for some basic point
