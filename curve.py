@@ -11,7 +11,7 @@ notes:
       hurt...
 
 '''
-from algorithms import inverse, sqrt, mod_sqrt
+from algorithms import inverse, sqrt, mod_sqrt, prime_factors
 from collections import namedtuple
 from typing import Literal
 import math
@@ -94,24 +94,39 @@ class Curve():
       return True
     return False
 
-  def point_order(self, P: point) -> int:
+  def point_order(self, P: point) -> int: # this uses Hasse interval as opposed to SEA, which is weaker, but easier for me to implement
     assert self.check(P), f"{P} not in curve"
-    M0 = math.ceil(pow(math.sqrt(self.p)-1, 2)) # ceiling
+    if P == 'inf':
+      return 1
 
-    for i in range(0, math.floor(4*math.sqrt(self.p))): # upper bound is 4 x sqrt p
-      M = self.double_and_add(P, M0 + i)
-      if M == 'inf':
-        break
+    m0 = self.p + 1 - sqrt(4 * self.p) # ⌈(√p − 1)²⌉ = ⌈p + 1 − 2√p⌉ = p + 1 − ⌊√(4p)⌋. also, my sqrt() truncates down so this works great
 
-    return i # this obviously isnt the point order because this isnt finished but it is a multiple of it. getting the real point order requires factoring i. will use pollard rho factorisation algorithm to solve this but idk if its best on real curves lol
+    a = self.double_and_add(P, m0)
+    i = 0
+    if a != 'inf':
+      for i in range(1, 4*(sqrt(self.p) + 1)): # upper bound is 4√p. since p is prime we have √p is irrational (so not an integer) so we get a good ceiling if we add 1 to my integer-output sqrt(p), which will always truncate, since p can never be a perfect square
+        a = self.add(a, P)
+        if a == 'inf':
+          break
 
+    m = m0 + i
+    m_primes = prime_factors(m)
 
+    for p in m_primes:
+      while m % p == 0 and self.double_and_add(P, m//p) == 'inf':
+        m = m//p
+    return m
+
+  def smoothness(self, P: point) -> int:
+    m = self.point_order(P)
+    factors = prime_factors(m)
+    return max(factors)
 
 
 example = Curve(497, 1768, 9739)
-P = point_defined(5323, 5438)
+G = point_defined(1804, 5368)
 #res = example.double_and_add(P, 1337)
 #c = Curve(0, 7, 41)
 #print(c.generate_points())
-print(example.point_order(P))
+print(example.double_and_add(G, example.point_order(G)))
 

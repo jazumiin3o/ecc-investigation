@@ -9,9 +9,9 @@ def sqrt(s: int) -> int: # babylonian, this works for perfect squares, or return
 
 
 def gcd(n: int, p: int) -> int:
-    if n==0:
-        return p
-    return gcd(p%n, n) # recursion hehehehehehe
+    while p != 0:
+        n, p = p, n%p
+    return n
 
 # extended euclidean.. to be improved
 def inverse(n: int, p: int) -> int:
@@ -35,10 +35,10 @@ def inverse(n: int, p: int) -> int:
         x = x + p0
     return x
 
-def legendre(a, p):
+def legendre(a: int, p: int) -> int:
     return pow(a, (p - 1) // 2, p)
 
-def mod_sqrt(n, p): # tonelli-shanks algorithm, will use for efficiently finding curve points
+def mod_sqrt(n: int, p: int) -> int: # tonelli-shanks algorithm, will use for efficiently finding curve points
     assert legendre(n,p) == 1 # checks Euler criterion
     Q = (p-1)//2 # see if this works for p=2 later
     S= 1
@@ -66,5 +66,67 @@ def mod_sqrt(n, p): # tonelli-shanks algorithm, will use for efficiently finding
         M = i
     return R
 
+
+def g(x: int, n: int) -> int:
+    return (x**2 + 1) % n
+
+def pollard_rho_factor(n: int, r=0) -> int:
+    if n % 2 == 0:
+        return 2
+
+    x = 2 + r
+    y = x
+    d = 1
+
+    while d == 1:
+        x = g(x,n)
+        y = g(g(y,n), n)
+        d = gcd(abs(x - y), n)
+
+    return d if d != n else pollard_rho_factor(n, r+1)
+
+def miller_rabin(n: int) -> bool:
+    from random import randint
+
+    if n < 2:
+        return False
+    if n in (2, 3): # definitely prime lol
+        return True
+    if n % 2 == 0:
+        return False
+
+    d = n - 1
+    s = 0
+
+    while d % 2 == 0:
+        d //= 2
+        s += 1
+
+    for _ in range(64):
+        a = randint(2, n - 1) # goes up to n-2 but python indexing is weird
+        x = pow(a, d, n)
+
+        if x == 1 or x == n - 1:
+            continue
+
+        for _ in range(s - 1):
+            x = pow(x, 2, n)
+            if x == n - 1:
+                break
+        else:
+            return False
+
+    return True
+
+def prime_factors(n: int) -> set:
+    if n < 2:
+        return set()
+
+    if miller_rabin(n):
+        return {n}
+
+    d = pollard_rho_factor(n)
+
+    return prime_factors(d) | prime_factors(n // d)
 
 
