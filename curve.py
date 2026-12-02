@@ -14,6 +14,7 @@ notes:
 from algorithms import inverse, sqrt, mod_sqrt
 from collections import namedtuple
 from typing import Literal
+import math
 
 point_defined = namedtuple('Point', ['x','y'])
 point = point_defined | Literal['inf'] # typing hints look good for readability but have no practical purpose
@@ -93,9 +94,24 @@ class Curve():
       return True
     return False
 
-#example = Curve(497, 1768, 9739)
-#P = point_defined(5323, 5438)
+  def point_order(self, P: point) -> int:
+    assert self.check(P), f"{P} not in curve"
+    M0 = math.ceil(pow(math.sqrt(self.p)-1, 2)) # ceiling
+
+    for i in range(0, math.floor(4*math.sqrt(self.p))): # upper bound is 4 x sqrt p
+      M = self.double_and_add(P, M0 + i)
+      if M == 'inf':
+        break
+
+    return i # this obviously isnt the point order because this isnt finished but it is a multiple of it. getting the real point order requires factoring i. will use pollard rho factorisation algorithm to solve this but idk if its best on real curves lol
+
+
+
+
+example = Curve(497, 1768, 9739)
+P = point_defined(5323, 5438)
 #res = example.double_and_add(P, 1337)
-c = Curve(0, 7, 41)
-print(c.generate_points())
+#c = Curve(0, 7, 41)
+#print(c.generate_points())
+print(example.point_order(P))
 
