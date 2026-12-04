@@ -39,6 +39,8 @@ def legendre(a: int, p: int) -> int:
     return pow(a, (p - 1) // 2, p)
 
 def mod_sqrt(n: int, p: int) -> int: # tonelli-shanks algorithm, will use for efficiently finding curve points
+    if n % p == 0:
+        return 0
     assert legendre(n,p) == 1 # checks Euler criterion
     Q = (p-1)//2 # see if this works for p=2 later
     S= 1
@@ -85,7 +87,7 @@ def pollard_rho_factor(n: int, r=0) -> int:
 
     return d if d != n else pollard_rho_factor(n, r+1)
 
-def miller_rabin(n: int) -> bool:
+def miller_rabin(n: int) -> bool: # probabilistic prime checker thing
     from random import randint
 
     if n < 2:
