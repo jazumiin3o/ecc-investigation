@@ -37,7 +37,7 @@ class Curve():
             y = mod_sqrt(c,p) # uses tonelli shanks which computes sqrt(c) mod p using residues (if it exists, only does for about half of values in F_p)
             E.add(point_defined(x, y % p))
             E.add(point_defined(x, (-y) % p))
-        except AssertionError: # in algorithms.py, an AssertionError will be raised if the legendre symbol of c and p is not 1.
+        except AssertionError: # in algorithms.py, an AssertionError will be raised if the legendre symbol of c and p is not 1. we can safely ignore this since it just means that isnt a point.
             continue
 
     return E
@@ -84,12 +84,20 @@ class Curve():
 
     return R
 
+  def neg(self, P: point) -> point:
+    if P == 'inf':
+      return P
+
+    result = point_defined(P.x, -P.y % self.p)
+    assert self.check(result)
+
+    return result
+
   def check(self, P: point) -> bool: # just in case somebody tries to do something to a point not on the curve
     a, b, p = self.a, self.b, self.p
-
     if P == 'inf':
       return True
-    elif (0 <= P.x < p) and (0 <= P.y < p) and (pow(P.y,2,p) == (P.x**3 + a*P.x + b) % p):
+    elif (0 <= P.x < p) and (0 <= P.y < p) and (pow(P.y, 2, p) == (P.x**3 + a*P.x + b) % p):
       return True
     return False
 
@@ -97,9 +105,7 @@ class Curve():
     assert self.check(P), f"{P} not in curve"
     if P == 'inf':
       return 1
-
     m0 = self.p + 1 - sqrt(4 * self.p) # ⌈(√p − 1)²⌉ = ⌈p + 1 − 2√p⌉ = p + 1 − ⌊√(4p)⌋. also, my sqrt() truncates down so this works great.
-
     a = self.double_and_add(P, m0)
     i = 0 # base value for i just in case a is already the infinity point somehow
     if a != 'inf':
@@ -124,9 +130,68 @@ class Curve():
   def montgomery_ladder(self, P: point, n: int) -> point:
     pass
 
+  def baby_giant(self, n: int, g: point, P: point) -> int: # find solution for g**d = P in {0,...,n-1}
+
+    m = sqrt(n) + 1
+
+    r = 'inf'
+    precomputed = {'inf': 0}
+
+    for j in range(1, m):
+      r = self.add(g, r)
+      precomputed[r] = j
+
+    r = P
+    s = self.double_and_add(self.neg(g), m)
+
+    for i in range(m):
+      try:
+        a = precomputed[r]
+      except KeyError:
+        pass
+      else:
+        log = a + m * i
+        return log
+      r = self.add(r, s)
+
+    raise AssertionError("log not found....")
+
+  def __prime_power_ph(self, g: point, P: point, n: tuple) -> int: # help idk what to call this but its pohlig hellman when group order is a prime power.
+    x = 0
+    p, e = n[0], n[1]
+    gamma = self.double_and_add(g, p**(e - 1))
+
+    for k in range(e):
+      P_k = self.double_and_add(
+        self.add(P, self.neg(self.double_and_add(g, x))),
+        p**(e - 1 - k))
+
+      d = self.baby_giant(p, gamma, P_k)
+      x = x + p**k * d
+
+    return x
+
+  def pohlig_hellman(self, g: point, P: point) -> int:
+    n = self.point_order(g)
+    congruences = []
+    factors = prime_factors(n, order=True)
+
+    for _, (p, e) in enumerate(factors.items()):
+      g_i = self.double_and_add(g, n // p**e) # this element has order p^e by lagranges
+      P_i = self.double_and_add(P, n // p**e)
+      x_i = self.__prime_power_ph(g_i, P_i, (p, e))
+
+      congruences.append([p**e, x_i])
+    x = chinese_remainder(congruences)
+
+    return x % n
+
+
 
 example = Curve(497, 1768, 9739)
 G = point_defined(1804, 5368)
-print(example.double_and_add(G, example.point_order(G)))
+P = example.double_and_add(G, 8)
+order = example.point_order(G)
+print(example.pohlig_hellman(G, P))
 #fail = Curve(0,0,7)
 
