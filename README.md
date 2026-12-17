@@ -1,5 +1,5 @@
 # Exploring Elliptic Curves (and their friends)
-Author: Jasmine Mlaheg
+Author: Jasmine Ml1
 ## Overview
 This project intends to explore the mathematics behind elliptic-curve cryptography and investigate the elliptic-curve discrete logarithm problem. In this project, I focus on elliptic curves over prime fields, but I also explore Koblitz curves and similar structures. 
 
