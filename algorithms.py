@@ -87,7 +87,7 @@ def mod_sqrt(n: int, p: int) -> int: # tonelli-shanks algorithm, will use for ef
 
 
 def g(x: int, n: int) -> int: # this should be more descriptive but is basically only there to be called by pollard_rho_factor i have no clue what else to call it
-    return (x**2 + 1 + r) % n
+    return (x**2 + 1) % n
 
 def pollard_rho_factor(n: int, r=0) -> int: # finds one factor only
     if miller_rabin(n): # my code without this caused infinite recursion error if n was prime, whoops
